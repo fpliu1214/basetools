@@ -1,0 +1,292 @@
+name: publish basetools
+
+on:
+  workflow_dispatch:
+
+jobs:
+
+  check:
+
+    runs-on: ubuntu-latest
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - id:  check-if-build
+        run: |
+          set -ex
+
+          cat > QUERY <<EOF
+          {
+            repository(owner: "${{ github.repository_owner }}", name: "basetools") {
+                latestRelease {
+                  name
+                }
+            }
+          }
+          EOF
+
+          LATEST_RELEASE_VERSION="$(gh api graphql -f "query=$(cat QUERY)" --jq .data.repository.latestRelease.name)"
+
+          RELEASE_VERSION="$(date +%Y.%m.%d)"
+
+          if [ "$LATEST_RELEASE_VERSION" = "$RELEASE_VERSION" ] ; then
+              RELEASE=no
+          else
+              RELEASE=yes
+          fi
+
+          printf 'RELEASE=%s\n' "$RELEASE" >> "$GITHUB_OUTPUT"
+          printf 'RELEASE_VERSION=%s\n' "$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
+
+
+    outputs:
+      if-new-release:  ${{ steps.check-if-build.outputs.RELEASE }}
+      release-version: ${{ steps.check-if-build.outputs.RELEASE_VERSION }}
+
+
+  dragonflybsd:
+
+    needs: check
+
+    if: needs.check.outputs.if-new-release == 'yes'
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        dragonflybsd-version: ['6.4']
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: vmactions/dragonflybsd-vm@v1
+        with:
+          release: "${{ matrix.dragonflybsd-version }}.0"
+          usesh: true
+          sync: rsync
+          copyback: true
+          run: ./build.sh ${{ needs.check.outputs.release-version }} dragonflybsd-${{ matrix.dragonflybsd-version }}-x86_64
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: basetools-${{ needs.check.outputs.release-version }}-dragonflybsd-${{ matrix.dragonflybsd-version }}-x86_64.tar.xz
+          path: basetools-${{ needs.check.outputs.release-version }}-dragonflybsd-${{ matrix.dragonflybsd-version }}-x86_64.tar.xz
+
+
+  midnightbsd:
+
+    needs: check
+
+    if: needs.check.outputs.if-new-release == 'yes'
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        midnightbsd-version: ['4.0']
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: cross-platform-actions/action@master
+        with:
+          operating_system: midnightbsd
+          version: "${{ matrix.midnightbsd-version }}.4"
+          shell: bash
+          run: ./build.sh ${{ needs.check.outputs.release-version }} midnightbsd-${{ matrix.midnightbsd-version }}-amd64
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: basetools-${{ needs.check.outputs.release-version }}-midnightbsd-${{ matrix.midnightbsd-version }}-amd64.tar.xz
+          path: basetools-${{ needs.check.outputs.release-version }}-midnightbsd-${{ matrix.midnightbsd-version }}-amd64.tar.xz
+
+
+  freebsd:
+
+    needs: check
+
+    if: needs.check.outputs.if-new-release == 'yes'
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        freebsd-version: ['15.2', '15.1', '15.0', '14.5', '14.4', '14.3', '14.2', '14.1', '14.0', '13.5', '13.4', '13.2', '13.2', '13.1', '13.0']
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - run: ./build.sh   ${{ needs.check.outputs.release-version }} freebsd-${{ matrix.freebsd-version }}-amd64
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: basetools-${{ needs.check.outputs.release-version }}-freebsd-${{ matrix.freebsd-version }}-amd64.tar.xz
+          path: basetools-${{ needs.check.outputs.release-version }}-freebsd-${{ matrix.freebsd-version }}-amd64.tar.xz
+
+
+  openbsd:
+
+    needs: check
+
+    if: needs.check.outputs.if-new-release == 'yes'
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        openbsd-version: ['8.0', '7.9', '7.8', '7.7', '7.6', '7.5', '7.4', '7.3', '7.2', '7.1']
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - run: ./build.sh   ${{ needs.check.outputs.release-version }} openbsd-${{ matrix.openbsd-version }}-amd64
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: basetools-${{ needs.check.outputs.release-version }}-openbsd-${{ matrix.openbsd-version }}-amd64.tar.xz
+          path: basetools-${{ needs.check.outputs.release-version }}-openbsd-${{ matrix.openbsd-version }}-amd64.tar.xz
+
+
+  netbsd:
+
+    needs: check
+
+    if: needs.check.outputs.if-new-release == 'yes'
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        netbsd-version: ['11.1', '11.0', '10.2', '10.1', '10.0', '9.5', '9.4', '9.3', '9.2']
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - run: ./build.sh   ${{ needs.check.outputs.release-version }} netbsd-${{ matrix.netbsd-version }}-amd64
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: basetools-${{ needs.check.outputs.release-version }}-netbsd-${{ matrix.netbsd-version }}-amd64.tar.xz
+          path: basetools-${{ needs.check.outputs.release-version }}-netbsd-${{ matrix.netbsd-version }}-amd64.tar.xz
+
+
+  macos:
+
+    needs: check
+
+    if: needs.check.outputs.if-new-release == 'yes'
+
+    runs-on: macos-26
+
+    strategy:
+      fail-fast: false
+      matrix:
+        target-version: ['10.15', '11.0', '12.0', '13.0', '14.0', '15.0', '26.0']
+        target-arch: [arm64, x86_64]
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - run: ./build.sh   ${{ needs.check.outputs.release-version }} macos-${{ matrix.target-version }}-${{ matrix.target-arch }}
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: basetools-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-${{ matrix.target-arch }}.tar.xz
+          path: basetools-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-${{ matrix.target-arch }}.tar.xz
+
+
+  linux:
+
+    needs: check
+
+    if: needs.check.outputs.if-new-release == 'yes'
+
+    strategy:
+      fail-fast: false
+      matrix:
+        target-arch: [loongarch64, x86_64, aarch64, ppc64le, riscv64, s390x]
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - run: curl --fail -LO https://raw.githubusercontent.com/alpinelinux/alpine-chroot-install/master/alpine-chroot-install
+      - run: chmod +x alpine-chroot-install
+
+      - run: |
+          sed -i -e '/APK_TOOLS_URI:=/c APK_TOOLS_URI=https://gitlab.alpinelinux.org/api/v4/projects/5/packages/generic/v3.0.7/x86_64/apk.static' \
+                 -e '/APK_TOOLS_SHA256:=/c APK_TOOLS_SHA256=c07bf5356eacc9dd7a8c56bc537f46702f007170287403299d52a04264e74b3c' \
+                 -e 's|qemu-user-static|qemu-user-binfmt|' \
+                 -e 's|qemu_arch-static|qemu_arch|' \
+                 alpine-chroot-install
+
+      - run: sudo ./alpine-chroot-install -d /alpine -a ${{ matrix.target-arch }}
+      - run: /alpine/enter-chroot /bin/sh build.sh ${{ needs.check.outputs.release-version }} linux-${{ matrix.target-arch }}
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: basetools-${{ needs.check.outputs.release-version }}-linux-${{ matrix.target-arch }}.tar.xz
+          path: basetools-${{ needs.check.outputs.release-version }}-linux-${{ matrix.target-arch }}.tar.xz
+
+
+  publish:
+
+    needs: [check, dragonflybsd, midnightbsd, freebsd, openbsd, netbsd, macos, linux]
+
+    if: needs.check.outputs.if-new-release == 'yes'
+
+    runs-on: ubuntu-latest
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '*'
+          path: .
+          merge-multiple: true
+
+      - run: ls -a
+
+      - run: |
+          set -ex
+
+          install -d tmp
+
+          tar xf basetools-${{ needs.check.outputs.release-version }}-linux-x86_64.tar.xz --strip-components=1 -C tmp
+
+          cd tmp/
+
+          printf 'included softwares:\n```yaml\n' > notes.md
+
+          for f in *.yml
+          do
+              SRC_URL="$(sed -n '/^src-url: /p' "$f")"
+              SRC_SHA="$(sed -n '/^src-sha: /p' "$f")"
+
+              cat >> notes.md <<EOF
+
+          ${f%.yml}:
+              $SRC_URL
+              $SRC_SHA
+          EOF
+          done
+
+          printf '```\n' >> notes.md
+
+          mv notes.md ../
+
+      # to avaid: failed to run git: fatal: not a git repository (or any of the parent directories): .git
+      - run: git -c init.defaultBranch=master init
+      - run: git remote add origin ${{ github.repositoryUrl }}
+
+      - run: gh release create ${{ needs.check.outputs.release-version }} *.tar.xz --title ${{ needs.check.outputs.release-version }} --notes-file notes.md
