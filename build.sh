@@ -4,17 +4,13 @@ set -e
 
 unset IFS
 
-COLOR_GREEN='\033[0;32m'        # Green
-COLOR_PURPLE='\033[0;35m'       # Purple
-COLOR_OFF='\033[0m'             # Reset
-
-echo() {
-    printf '%b\n' "$*"
-}
+COLOR_GREEN='\033[0;32m'
+COLOR_PURPLE='\033[0;35m'
+COLOR_OFF='\033[0m'
 
 run() {
-    echo "${COLOR_PURPLE}==>${COLOR_OFF} ${COLOR_GREEN}$@${COLOR_OFF}"
-    eval "$@"
+    printf '%b\n' "${COLOR_PURPLE}==>${COLOR_OFF} ${COLOR_GREEN}$*${COLOR_OFF}" 2>&1
+    "$@"
 }
 
 [ -f cacert.pem ] && run export SSL_CERT_FILE="$PWD/cacert.pem"
@@ -47,9 +43,9 @@ PPKG_PKGS='coreutils findutils diffutils grep gsed gawk xxd'
 
 run chmod a+x ppkg
 
-run ./ppkg setup "$PPKG_SETUP_ARGS"
+run ./ppkg setup $PPKG_SETUP_ARGS
 run ./ppkg update
-run ./ppkg install "$PPKG_PKGS" "$PPKG_INSTALL_ARGS"
+run ./ppkg install $PPKG_PKGS $PPKG_INSTALL_ARGS
 
 run install -d "$1"
 
@@ -63,7 +59,7 @@ do
         PKGSPEC="$TARGET/$PKGNAME"
     fi
 
-    PACKAGE_INSTALLED_DIR="$(./ppkg info-installed $PKGSPEC --prefix)"
+    PACKAGE_INSTALLED_DIR="$(./ppkg show "$PKGSPEC" --prefix)"
     run cd "$PACKAGE_INSTALLED_DIR"
     run cp .ppkg/RECEIPT.yml "$DEST/$PKGNAME.yml"
     run cp -rf * "$DEST"

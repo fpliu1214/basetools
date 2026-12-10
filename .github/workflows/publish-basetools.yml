@@ -6,6 +6,7 @@ on:
 jobs:
 
   check:
+
     runs-on: ubuntu-latest
 
     env:
@@ -16,7 +17,7 @@ jobs:
         run: |
           cat > QUERY <<EOF
           {
-            repository(owner: "leleliu008", name: "basetools") {
+            repository(owner: "${{ github.repository_owner }}", name: "basetools") {
                 latestRelease {
                   name
                 }
@@ -42,8 +43,11 @@ jobs:
       if-new-release:  ${{ steps.check-if-build.outputs.RELEASE }}
       release-version: ${{ steps.check-if-build.outputs.RELEASE_VERSION }}
 
-  freebsd:
+
+  dragonflybsd:
+
     needs: check
+
     if: needs.check.outputs.if-new-release == 'yes'
 
     runs-on: ubuntu-latest
@@ -51,26 +55,78 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target-version: ['14.1', '14.0', '13.3', '13.2']
+        target-version: ['6.4']
 
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: cross-platform-actions/action@v0.25.0
+      - uses: vmactions/dragonflybsd-vm@v1
         with:
-          operating_system: freebsd
-          version: ${{ matrix.target-version }}
-          shell: bash
-          run: ./basetools.sh basetools-${{ needs.check.outputs.release-version }}-freebsd-${{ matrix.target-version }}-amd64
+          release: "${{ matrix.target-version }}.0"
+          usesh: true
+          sync: rsync
+          copyback: true
+          run: ./build.sh basetools-${{ needs.check.outputs.release-version }}-dragonflybsd-${{ matrix.target-version }}-x86_64
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
+        with:
+          name: basetools-${{ needs.check.outputs.release-version }}-dragonflybsd-${{ matrix.target-version }}-x86_64.tar.xz
+          path: basetools-${{ needs.check.outputs.release-version }}-dragonflybsd-${{ matrix.target-version }}-x86_64.tar.xz
+
+
+  midnightbsd:
+
+    needs: check
+
+    if: needs.check.outputs.if-new-release == 'yes'
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        target-version: ['4.0']
+
+    steps:
+      - uses: cross-platform-actions/action@master
+        with:
+          operating_system: midnightbsd
+          version: "${{ matrix.target-version }}.4"
+          shell: bash
+          run: ./build.sh basetools-${{ needs.check.outputs.release-version }}-midnightbsd-${{ matrix.target-version }}-amd64
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: basetools-${{ needs.check.outputs.release-version }}-midnightbsd-${{ matrix.target-version }}-amd64.tar.xz
+          path: basetools-${{ needs.check.outputs.release-version }}-midnightbsd-${{ matrix.target-version }}-amd64.tar.xz
+
+
+  freebsd:
+
+    needs: check
+
+    if: needs.check.outputs.if-new-release == 'yes'
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        target-version: ['15.1', '14.5', '14.4', '14.3', '14.2', '14.1', '14.0']
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - run: ./build.sh basetools-${{ needs.check.outputs.release-version }}-freebsd-${{ matrix.target-version }}-amd64
+
+      - uses: actions/upload-artifact@v6
         with:
           name: basetools-${{ needs.check.outputs.release-version }}-freebsd-${{ matrix.target-version }}-amd64.tar.xz
           path: basetools-${{ needs.check.outputs.release-version }}-freebsd-${{ matrix.target-version }}-amd64.tar.xz
 
 
   openbsd:
+
     needs: check
+
     if: needs.check.outputs.if-new-release == 'yes'
 
     runs-on: ubuntu-latest
@@ -78,25 +134,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target-version: ['7.5', '7.4', '7.3', '7.2']
+        target-version: ['8.0', '7.9', '7.8', '7.7', '7.6', '7.5', '7.4', '7.3', '7.2']
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: cross-platform-actions/action@v0.25.0
-        with:
-          operating_system: openbsd
-          version: ${{ matrix.target-version }}
-          shell: bash
-          run: ./basetools.sh basetools-${{ needs.check.outputs.release-version }}-openbsd-${{ matrix.target-version }}-amd64
+      - run: ./build.sh basetools-${{ needs.check.outputs.release-version }}-openbsd-${{ matrix.target-version }}-amd64
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: basetools-${{ needs.check.outputs.release-version }}-openbsd-${{ matrix.target-version }}-amd64.tar.xz
           path: basetools-${{ needs.check.outputs.release-version }}-openbsd-${{ matrix.target-version }}-amd64.tar.xz
 
+
   netbsd:
+
     needs: check
+
     if: needs.check.outputs.if-new-release == 'yes'
 
     runs-on: ubuntu-latest
@@ -104,118 +158,83 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target-version: ['10.0', '9.4', '9.3', '9.2']
+        target-version: ['11.1', '11.0', '10.2', '10.1', '10.0', '9.5', '9.4', '9.3', '9.2']
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - run: curl -LO https://curl.se/ca/cacert.pem
+      - run: ./build.sh basetools-${{ needs.check.outputs.release-version }}-netbsd-${{ matrix.target-version }}-amd64
 
-      - uses: cross-platform-actions/action@v0.25.0
-        with:
-          operating_system: netbsd
-          version: ${{ matrix.target-version }}
-          shell: bash
-          run: ./basetools.sh basetools-${{ needs.check.outputs.release-version }}-netbsd-${{ matrix.target-version }}-amd64
-
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: basetools-${{ needs.check.outputs.release-version }}-netbsd-${{ matrix.target-version }}-amd64.tar.xz
           path: basetools-${{ needs.check.outputs.release-version }}-netbsd-${{ matrix.target-version }}-amd64.tar.xz
 
 
-  macos-arm64:
+  macos:
+
     needs: check
+
     if: needs.check.outputs.if-new-release == 'yes'
 
-    runs-on: macos-14
+    runs-on: macos-26
 
     strategy:
       fail-fast: false
       matrix:
-        target-version: ['10.15', '11.0', '12.0', '13.0', '14.0']
+        target-version: ['10.15', '11.0', '12.0', '13.0', '14.0', '15.0', '26.0']
+        target-arch: [arm64, x86_64]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - run: ./basetools.sh basetools-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-arm64
+      - run: ./build.sh basetools-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-${{ matrix.target-arch }}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
-          name: basetools-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-arm64.tar.xz
-          path: basetools-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-arm64.tar.xz
-
-
-  macos-x86_64:
-    needs: check
-    if: needs.check.outputs.if-new-release == 'yes'
-
-    runs-on: macos-13
-
-    strategy:
-      fail-fast: false
-      matrix:
-        target-version: ['10.15', '11.0', '12.0', '13.0', '14.0']
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - run: ./basetools.sh basetools-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-x86_64
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: basetools-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-x86_64.tar.xz
-          path: basetools-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-x86_64.tar.xz
+          name: basetools-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-${{ matrix.target-arch }}.tar.xz
+          path: basetools-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-${{ matrix.target-arch }}.tar.xz
 
 
   linux:
+
     needs: check
+
     if: needs.check.outputs.if-new-release == 'yes'
 
     strategy:
       fail-fast: false
       matrix:
-        target-arch: [x86_64, aarch64, ppc64le, riscv64, s390x]
+        target-arch: [loongarch64, x86_64, aarch64, ppc64le, riscv64, s390x]
 
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+
+      - run: curl --fail -LO https://raw.githubusercontent.com/alpinelinux/alpine-chroot-install/master/alpine-chroot-install
+      - run: chmod +x alpine-chroot-install
 
       - run: |
-          cat > run.sh <<EOF
-          ./basetools.sh basetools-${{ needs.check.outputs.release-version }}-linux-${{ matrix.target-arch }}
-          EOF
+          sed -i -e '/APK_TOOLS_URI:=/c APK_TOOLS_URI=https://gitlab.alpinelinux.org/api/v4/projects/5/packages/generic/v3.0.7/x86_64/apk.static' \
+                 -e '/APK_TOOLS_SHA256:=/c APK_TOOLS_SHA256=c07bf5356eacc9dd7a8c56bc537f46702f007170287403299d52a04264e74b3c' \
+                 -e 's|qemu-user-static|qemu-user-binfmt|' \
+                 -e 's|qemu_arch-static|qemu_arch|' \
+                 alpine-chroot-install
 
-          chmod +x run.sh
+      - run: sudo ./alpine-chroot-install -d /alpine -a ${{ matrix.target-arch }}
+      - run: /alpine/enter-chroot /bin/sh run.sh build.sh basetools-${{ needs.check.outputs.release-version }}-linux-${{ matrix.target-arch }}
 
-      # https://github.com/multiarch/qemu-user-static
-      - if: matrix.target-arch != 'x86_64'
-        run: docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
-
-      - if: matrix.target-arch == 'x86_64'
-        run: docker run -v $PWD:/root -w /root --name alpine         alpine sh run.sh
-
-      - if: matrix.target-arch == 'aarch64'
-        run: docker run -v $PWD:/root -w /root --name alpine arm64v8/alpine sh run.sh
-
-      - if: matrix.target-arch == 'ppc64le'
-        run: docker run -v $PWD:/root -w /root --name alpine ppc64le/alpine sh run.sh
-
-      - if: matrix.target-arch == 'riscv64'
-        run: docker run -v $PWD:/root -w /root --name alpine riscv64/alpine sh run.sh
-
-      - if: matrix.target-arch == 's390x'
-        run: docker run -v $PWD:/root -w /root --name alpine   s390x/alpine sh run.sh
-
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: basetools-${{ needs.check.outputs.release-version }}-linux-${{ matrix.target-arch }}.tar.xz
           path: basetools-${{ needs.check.outputs.release-version }}-linux-${{ matrix.target-arch }}.tar.xz
 
 
   publish:
-    needs: [check, freebsd, openbsd, netbsd, macos-arm64, macos-x86_64, linux]
+
+    needs: [check, dragonflybsd, midnightbsd, freebsd, openbsd, netbsd, macos, linux]
+
     if: needs.check.outputs.if-new-release == 'yes'
 
     runs-on: ubuntu-latest
@@ -224,7 +243,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
 
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: '*'
           path: .
@@ -255,12 +274,8 @@ jobs:
 
           printf '```\n' >> notes.md
 
-          printf 'sha256sum:\n```\n%s\n```\n' "$(sha256sum *.tar.xz)" >> notes.md
+      # to avaid: failed to run git: fatal: not a git repository (or any of the parent directories): .git
+      - run: git -c init.defaultBranch=master init
+      - run: git remote add origin ${{ github.repositoryUrl }}
 
-          # to avaid: failed to run git: fatal: not a git repository (or any of the parent directories): .git
-          git -c init.defaultBranch=master init
-          git remote add origin ${{ github.repositoryUrl }}
-
-          TAGNAME=${{ needs.check.outputs.release-version }}
-
-          gh release create "$TAGNAME" *.tar.xz --title "$TAGNAME" --notes-file notes.md
+      - run: gh release create ${{ needs.check.outputs.release-version }} *.tar.xz --title ${{ needs.check.outputs.release-version }} --notes-file notes.md
