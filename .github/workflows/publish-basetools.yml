@@ -58,6 +58,8 @@ jobs:
         target-version: ['6.4']
 
     steps:
+      - uses: actions/checkout@v6
+
       - uses: vmactions/dragonflybsd-vm@v1
         with:
           release: "${{ matrix.target-version }}.0"
@@ -86,6 +88,8 @@ jobs:
         target-version: ['4.0']
 
     steps:
+      - uses: actions/checkout@v6
+
       - uses: cross-platform-actions/action@master
         with:
           operating_system: midnightbsd
@@ -223,7 +227,7 @@ jobs:
                  alpine-chroot-install
 
       - run: sudo ./alpine-chroot-install -d /alpine -a ${{ matrix.target-arch }}
-      - run: /alpine/enter-chroot /bin/sh run.sh build.sh basetools-${{ needs.check.outputs.release-version }}-linux-${{ matrix.target-arch }}
+      - run: /alpine/enter-chroot /bin/sh build.sh basetools-${{ needs.check.outputs.release-version }}-linux-${{ matrix.target-arch }}
 
       - uses: actions/upload-artifact@v6
         with:

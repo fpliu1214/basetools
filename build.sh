@@ -39,7 +39,7 @@ case $TARGET_OS_KIND in
         PPKG_SETUP_ARGS='--syspm'
 esac
 
-PPKG_PKGS='coreutils findutils diffutils grep gsed gawk xxd'
+PPKG_PKGS='bash coreutils findutils diffutils grep gsed gawk gmake bsdtar tree xxd jq yq d2 elftool patchelf'
 
 run chmod a+x ppkg
 
