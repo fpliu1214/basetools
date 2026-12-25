@@ -177,7 +177,7 @@ jobs:
           path: basetools-${{ needs.check.outputs.release-version }}-netbsd-${{ matrix.netbsd-version }}-amd64.tar.xz
 
 
-  macos:
+  macos-arm64:
 
     needs: check
 
@@ -188,18 +188,41 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target-version: ['10.15', '11.0', '12.0', '13.0', '14.0', '15.0', '26.0']
-        target-arch: [arm64, x86_64]
+        macos-version: ['10.15', '11.0', '12.0', '13.0', '14.0', '15.0', '26.0']
 
     steps:
       - uses: actions/checkout@v6
 
-      - run: ./build.sh   ${{ needs.check.outputs.release-version }} macos-${{ matrix.target-version }}-${{ matrix.target-arch }}
+      - run: ./build.sh   ${{ needs.check.outputs.release-version }} macos-${{ matrix.macos-version }}-arm64
 
       - uses: actions/upload-artifact@v6
         with:
-          name: basetools-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-${{ matrix.target-arch }}.tar.xz
-          path: basetools-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-${{ matrix.target-arch }}.tar.xz
+          name: basetools-${{ needs.check.outputs.release-version }}-macos-${{ matrix.macos-version }}-arm64.tar.xz
+          path: basetools-${{ needs.check.outputs.release-version }}-macos-${{ matrix.macos-version }}-arm64.tar.xz
+
+
+  macos-x86_64:
+
+    needs: check
+
+    if: needs.check.outputs.if-new-release == 'yes'
+
+    runs-on: macos-26
+
+    strategy:
+      fail-fast: false
+      matrix:
+        macos-version: ['10.15', '11.0', '12.0', '13.0', '14.0', '15.0', '26.0']
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - run: ./build.sh   ${{ needs.check.outputs.release-version }} macos-${{ matrix.macos-version }}-x86_64
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: basetools-${{ needs.check.outputs.release-version }}-macos-${{ matrix.macos-version }}-x86_64.tar.xz
+          path: basetools-${{ needs.check.outputs.release-version }}-macos-${{ matrix.macos-version }}-x86_64.tar.xz
 
 
   linux:
@@ -239,7 +262,7 @@ jobs:
 
   publish:
 
-    needs: [check, dragonflybsd, midnightbsd, freebsd, openbsd, netbsd, macos, linux]
+    needs: [check, dragonflybsd, midnightbsd, freebsd, openbsd, netbsd, macos-arm64, macos-x86_64, linux]
 
     if: needs.check.outputs.if-new-release == 'yes'
 
