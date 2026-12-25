@@ -85,22 +85,12 @@ run ./ppkg install $PPKG_PKGS $PPKG_INSTALL_ARGS
 
 run install -d out
 
-DEST="$PWD/out"
-
 for PKGNAME in $PPKG_PKGS
 do
-    if [ -z "$TARGET" ] ; then
-        PKGSPEC="$PKGNAME"
-    else
-        PKGSPEC="$TARGET/$PKGNAME"
-    fi
+    PACKAGE_INSTALLED_DIR="$(ls -d ~/.ppkg/installed/*/$PKGNAME/)"
 
-    PACKAGE_INSTALLED_DIR="$(./ppkg show "$PKGSPEC" --prefix)"
-
-    run cd "$PACKAGE_INSTALLED_DIR"
-    run mv .ppkg/RECEIPT.yml "$DEST/$PKGNAME.yml"
-    run mv * "$DEST/"
-    run cd -
+    run mv "$PACKAGE_INSTALLED_DIR/.ppkg/RECEIPT.yml" "out/$PKGNAME.yml"
+    run rsync -a "$PACKAGE_INSTALLED_DIR/" out/
 done
 
 XX="basetools-$1-$2"
