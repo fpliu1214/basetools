@@ -71,7 +71,7 @@ case $2 in
         PPKG_INSTALL_ARGS="--target=$TARGET --static"
 esac
 
-PPKG_PKGS='bash coreutils findutils diffutils patch grep gsed gawk gmake bsdtar tree xxd jq yq d2 elftool patchelf'
+PPKG_PKGS='bash coreutils findutils diffutils patch grep gsed gawk gmake bsdtar rsync tree xxd jq yq d2 elftool patchelf'
 
 #############################################################
 
