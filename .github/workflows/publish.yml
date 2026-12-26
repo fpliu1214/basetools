@@ -251,7 +251,7 @@ jobs:
                  -e 's|qemu_arch-static|qemu_arch|' \
                  alpine-chroot-install
 
-      - run: sudo ./alpine-chroot-install -d /alpine -a ${{ matrix.target-arch }}
+      - run: sudo ./alpine-chroot-install -d /alpine -a ${{ matrix.target-arch }} -p rsync -p libarchive-tools
       - run: /alpine/enter-chroot /bin/sh build.sh ${{ needs.check.outputs.release-version }} linux-${{ matrix.target-arch }}
 
       - uses: actions/upload-artifact@v6
